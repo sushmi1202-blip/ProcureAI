@@ -51,6 +51,6 @@ async def sanitize_auth_validation_errors(request: Request, exc: RequestValidati
 @app.middleware("http")
 async def prevent_auth_response_caching(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/api/v1/auth/", "/api/v1/settings/", "/api/v1/dashboard/")):
+    if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response

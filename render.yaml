@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: procureai-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m scripts.start_server
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.3"
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_ORIGINS
+        sync: false
+      - key: AUTH_TRUSTED_ORIGINS
+        sync: false

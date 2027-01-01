@@ -1,7 +1,7 @@
 from datetime import date as DateType
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Numeric, String, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -54,6 +54,6 @@ class QuotationItem(Base):
     description: Mapped[str] = mapped_column(String(200))
     quantity: Mapped[Decimal] = mapped_column(Numeric(18, 4))
     unit: Mapped[str] = mapped_column(String(30), default="pcs")
-    unit_price_minor: Mapped[int]
+    unit_price_minor: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"))
     quotation = relationship("Quotation", primaryjoin="Quotation.id == QuotationItem.quotation_id", foreign_keys=[quotation_id], back_populates="items")
     bom_item = relationship("BomItem", primaryjoin="BomItem.id == QuotationItem.bom_item_id", foreign_keys="QuotationItem.bom_item_id")

@@ -15,8 +15,8 @@ DEMO_USERS = (
 )
 
 
-def seed_accounts(password: str) -> int:
-    if settings.environment != "development":
+def seed_accounts(password: str, *, allow_production_demo: bool = False) -> int:
+    if settings.environment != "development" and not allow_production_demo:
         raise RuntimeError("Demo accounts are only available in development.")
     if not 12 <= len(password) <= 128:
         raise ValueError("Use a password between 12 and 128 characters.")

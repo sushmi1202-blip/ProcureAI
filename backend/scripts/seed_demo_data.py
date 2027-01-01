@@ -74,8 +74,8 @@ def require_match(condition: bool, label: str):
         raise SeedConflict(f"Existing {label} has conflicting relationships. No changes were saved.")
 
 
-def seed_demo_data(session_factory=SessionLocal) -> dict[str, int]:
-    if settings.environment != "development":
+def seed_demo_data(session_factory=SessionLocal, *, allow_production_demo: bool = False) -> dict[str, int]:
+    if settings.environment != "development" and not allow_production_demo:
         raise RuntimeError("Demo data seeding is disabled outside development.")
 
     created = Counter()

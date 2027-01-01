@@ -16,6 +16,15 @@ NEW = "status IN ('draft', 'pending_approval', 'approved', 'ordered', 'partially
 
 
 def replace_status_check(expression, mappings):
+    if op.get_bind().dialect.name == "postgresql":
+        # PostgreSQL can alter the check in place, preserving child rows and sequences.
+        op.drop_constraint(op.f("ck_purchase_orders_status"), "purchase_orders", type_="check")
+        for before, after in mappings:
+            op.execute(sa.text("UPDATE purchase_orders SET status = :after WHERE status = :before").bindparams(
+                before=before, after=after,
+            ))
+        op.create_check_constraint(op.f("ck_purchase_orders_status"), "purchase_orders", expression)
+        return
     # SQLite recreates the parent table for CHECK changes. Temporarily preserve
     # its child rows so foreign keys can remain enabled throughout the migration.
     op.execute("CREATE TEMPORARY TABLE saved_order_lines AS SELECT * FROM purchase_order_items")

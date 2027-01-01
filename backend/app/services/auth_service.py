@@ -8,8 +8,9 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
 from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
-from sqlalchemy import case, delete, func, select
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy import case, delete, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -62,8 +63,25 @@ def throttle_key(kind: str, value: str) -> str:
     return f"{kind}:{hashlib.sha256(value.encode()).hexdigest()}"
 
 
+def throttle_statement(dialect: str, key: str, now: int, limit: int, window: int):
+    if dialect not in ("sqlite", "postgresql"):
+        raise RuntimeError("Unsupported database for login throttling")
+    insert = sqlite_insert if dialect == "sqlite" else postgres_insert
+    expired = LoginThrottle.window_started <= now - window
+    statement = insert(LoginThrottle).values(key=key, window_started=now, attempts=1)
+    return statement.on_conflict_do_update(
+        index_elements=[LoginThrottle.key],
+        set_={
+            "window_started": case((expired, now), else_=LoginThrottle.window_started),
+            "attempts": case((expired, 1), (LoginThrottle.attempts >= limit + 1, limit + 1),
+                             else_=LoginThrottle.attempts + 1),
+        },
+    ).returning(LoginThrottle.attempts, LoginThrottle.window_started)
+
+
 def reserve_login_attempt(db: Session, email: str, client_ip: str) -> None:
-    """Atomically count attempts in SQLite across workers before hashing a password."""
+    """Atomically count attempts across workers before hashing a password."""
+    dialect = db.get_bind().dialect.name
     now = int(time.time())
     policies = [
         (throttle_key("email", email), settings.login_email_limit, settings.login_email_window_seconds),
@@ -71,15 +89,7 @@ def reserve_login_attempt(db: Session, email: str, client_ip: str) -> None:
     ]
     retry_after = 0
     for key, limit, window in policies:
-        expired = LoginThrottle.window_started <= now - window
-        statement = insert(LoginThrottle).values(key=key, window_started=now, attempts=1)
-        statement = statement.on_conflict_do_update(
-            index_elements=[LoginThrottle.key],
-            set_={
-                "window_started": case((expired, now), else_=LoginThrottle.window_started),
-                "attempts": case((expired, 1), else_=func.min(LoginThrottle.attempts + 1, limit + 1)),
-            },
-        ).returning(LoginThrottle.attempts, LoginThrottle.window_started)
+        statement = throttle_statement(dialect, key, now, limit, window)
         attempts, started = db.execute(statement).one()
         if attempts > limit:
             retry_after = max(retry_after, max(1, started + window - now))

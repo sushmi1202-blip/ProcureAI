@@ -136,6 +136,8 @@ npm.cmd run build
 
 ## Guides and limitations
 
+- [Free-tier deployment checklist](docs/FREE_TIER_DEPLOYMENT.md)
+
 - [Developer setup](docs/DEVELOPER_SETUP.md)
 - [API reference](docs/API.md)
 - [Backend guide](backend/README.md)

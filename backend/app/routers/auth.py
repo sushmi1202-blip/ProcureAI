@@ -40,7 +40,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: DbSes
     token = create_session(db, user, payload.email, request.cookies.get(settings.cookie_name))
     response.set_cookie(
         key=settings.cookie_name, value=token, max_age=settings.session_minutes * 60,
-        httponly=True, secure=settings.cookie_secure, samesite="lax", path="/",
+        httponly=True, secure=settings.cookie_secure, samesite=settings.effective_cookie_samesite, path="/",
     )
     return LoginResponse(user=user_response(user), csrf_token=csrf_for_session(token))
 
@@ -62,7 +62,7 @@ def logout(auth: CurrentSession, db: DbSession):
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie(
         key=settings.cookie_name, path="/", secure=settings.cookie_secure,
-        httponly=True, samesite="lax",
+        httponly=True, samesite=settings.effective_cookie_samesite,
     )
     return response
 
