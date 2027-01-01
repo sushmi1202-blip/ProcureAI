@@ -5,12 +5,23 @@ This is a one-time local CLI. It does not expose a public registration endpoint.
 import os
 import re
 from getpass import getpass
+from sqlalchemy.engine import make_url
 
 
 def main() -> None:
     database_url = getpass("Paste the rotated Neon PostgreSQL connection string (input hidden): ").strip()
     if not database_url.startswith(("postgresql://", "postgres://", "postgresql+psycopg://")):
         raise SystemExit("A PostgreSQL connection string is required. No changes were made.")
+    try:
+        # Neon provides channel_binding=require, but it is not needed here.
+        # Keep only the required SSL option to avoid malformed/duplicated pasted query values.
+        parsed_url = make_url(database_url)
+        if not parsed_url.host or not parsed_url.database:
+            raise ValueError
+        parsed_url = parsed_url.set(query={"sslmode": "require"})
+        database_url = parsed_url.render_as_string(hide_password=False)
+    except Exception:
+        raise SystemExit("The connection string could not be read. Copy it again from Neon. No changes were made.") from None
 
     # Configure production settings before importing the application modules.
     os.environ["DATABASE_URL"] = database_url
