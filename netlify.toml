@@ -1,9 +1,17 @@
 [build]
-command = "npm run build && node scripts/configure-netlify.mjs"
-  publish = "dist"
+command = "npm run build"
+publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+  VITE_API_BASE_URL = "https://procureai-irpo.netlify.app"
+  RENDER_API_ORIGIN = "https://procureai-backend-tvfk.onrender.com"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://procureai-backend-tvfk.onrender.com/api/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"
